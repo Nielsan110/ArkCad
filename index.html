@@ -2589,7 +2589,7 @@ function panelProyek(box) {
     }
     bungkusTabel(d, tb); b.append(d);
   }
-  const bi = bagian(box, "Ingatan", "aHijau", window.claude ? "Rancangan terakhir, posisi tampilan, tab, dan pengaturan diingat otomatis. Saat dibuka lagi, kamu lanjut dari sini." : "Rancangan terakhir, posisi tampilan, tab, dan pengaturan diingat otomatis, tapi hanya di browser ini. Membersihkan data browser ikut menghapusnya, jadi simpan cadangan lewat Unduh dan bagikan.");
+  const bi = bagian(box, "Ingatan", "aHijau", "Rancangan terakhir, posisi tampilan, tab, dan pengaturan diingat otomatis, tapi hanya di browser ini. Membersihkan data browser ikut menghapusnya, jadi simpan cadangan lewat Unduh dan bagikan.");
   const lupa = bikin("button", "tombol", "Lupakan tampilan dan pengaturan"); lupa.style.alignSelf = "flex-start";
   lupa.onclick = () => { if (lupa.dataset.yakin !== "1") { lupa.dataset.yakin = "1"; lupa.textContent = "Yakin? Rancangan tetap aman"; return; } lupakanIngatan(); lupa.textContent = "Sudah dilupakan sampai halaman dibuka lagi"; lupa.disabled = true; };
   bi.append(lupa);
@@ -3789,12 +3789,12 @@ $("bEkspor").onclick = () => jendela(k => {
   }
   k.append(daftar);
   k.append(bikin("h3", "", "Kode bagi"));
-  k.append(bikin("div", "sub", !window.claude ? "Kirim tautannya, temanmu tinggal klik. Kalau chat memotong pesan panjang, kirim berkas JSON atau kode TXT." : "Tempelkan kode ini di chat. Temanmu membuka ArkCad, pilih Buka, lalu Tempel kode."));
+  k.append(bikin("div", "sub", "Kirim tautannya, temanmu tinggal klik. Kalau chat memotong pesan panjang, kirim berkas JSON atau kode TXT."));
   const area = bikin("textarea", "kotakKode"); area.readOnly = true; area.rows = 3; area.setAttribute("aria-label", "Kode bagi rancangan"); area.value = "Membuat kode…";
   k.append(area);
   const d = bikin("div", "deret");
   const sal = bikin("button", "tombol utama", "Salin kode"), simpan = bikin("button", "tombol", "Simpan kode (TXT)"), c = bikin("button", "tombol", "Tutup");
-  const adaTautan = !window.claude && /^https?:$/.test(location.protocol);
+  const adaTautan = /^https?:$/.test(location.protocol);
   const tautan = bikin("button", "tombol utama", "Salin tautan"); tautan.hidden = !adaTautan;
   sal.disabled = simpan.disabled = tautan.disabled = true;
   tautan.onclick = async () => {
@@ -3925,26 +3925,6 @@ setInterval(tulisIngatan, 1500);
 window.addEventListener("pagehide", () => { if (simpanTertunda && ED.docId) { clearTimeout(tSimpan); tulisSalinanLokal(); } tulisIngatan(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) tulisIngatan(true); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ED.verAdegan++; minta(); });
-if (window.claude && window.claude.use) {
-  window.claude.use("downloads").then(d => { ED.dl = d; }, () => {});
-  window.claude.use("db").then(async db => {
-    if (!db) return;
-    // Tiap orang menyimpan di subtree sendiri, jadi teman yang dibagikan tidak melihat atau menimpa rancangan orang lain
-    const user = await window.claude.use("user");
-    const uid = user && await user.id();
-    if (!uid) return;
-    ED.uid = uid; ED.pemilik = !!user.isOwner(); ED.db = db;
-    if (ED.undo.length) return; // pengguna sudah mulai bekerja, jangan ditimpa
-    let dariServer = null;
-    try { const q = await docPribadi("ingat").get(); dariServer = q && q.exists ? q.data() : null; } catch (err) { /* pakai salinan browser */ }
-    const daftar = await daftarRancangan();
-    if (ED.undo.length) return;
-    const lokal = bacaIngatan(), g = dariServer && (!lokal || (dariServer.waktu || "") > (lokal.waktu || "")) ? dariServer : lokal;
-    // Cukup buka ulang bila server menunjuk rancangan lain atau browser ini belum punya salinannya
-    const sudah = g && g.id ? ED.docId === g.id : g && g.uji ? ED.sumberUji === g.uji : false;
-    if (!sudah && (g || daftar.length)) pulihkan(g, daftar);
-  }, () => {});
-}
 </script>
 </body>
 </html>
