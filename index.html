@@ -270,6 +270,7 @@ h3 { font: 600 12px var(--ui); letter-spacing: .09em; text-transform: uppercase;
     <button class="tb" id="vPipa" aria-pressed="true">Pipa</button>
     <button class="tb" id="vListrik" aria-pressed="false">Area listrik</button>
     <button class="tb" id="vAlir" aria-pressed="true">Aliran</button><button class="tb" id="vFoto" aria-pressed="true">Foto</button>
+    <button class="tb" id="bBahasa" title="Switch language / Ganti bahasa">ID</button>
     <span id="simpanStatus"></span>
   </header>
   <nav id="rel" aria-label="Alat"></nav>
@@ -357,7 +358,9 @@ const AIC = (() => {
   function muat(data) {
     D = data;
     Object.assign(D.mesin, TAMBAHAN);
-    for (const id in NAMA_ID) { D.mesin[id].en = D.mesin[id].n; D.mesin[id].n = NAMA_ID[id]; }
+    for (const id in NAMA_ID) { D.mesin[id].en = D.mesin[id].n; D.mesin[id].id = NAMA_ID[id]; D.mesin[id].n = NAMA_ID[id]; }
+    if (D.mesin.dumper_1) { D.mesin.dumper_1.id = "Pembuang Cairan"; D.mesin.dumper_1.en = "Fluid Dumper"; }
+    if (D.mesin.penyangga) { D.mesin.penyangga.id = "Penyangga"; D.mesin.penyangga.en = "Buffer"; }
     for (const id of ["pump_1", "pump_2"]) { D.mesin[id].sumber = "pompa"; }
     D.mesin.gas_pump_1.sumber = "gas";
     D.mesin.unloader_1.sumber = "depot";
@@ -3925,6 +3928,171 @@ setInterval(tulisIngatan, 1500);
 window.addEventListener("pagehide", () => { if (simpanTertunda && ED.docId) { clearTimeout(tSimpan); tulisSalinanLokal(); } tulisIngatan(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) tulisIngatan(true); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ED.verAdegan++; minta(); });
+
+// ---- Terjemahan antarmuka ID / EN ----
+(() => {
+  const KUNCI_BAHASA = "aicad:lang";
+  let LANG = "id";
+  try { LANG = localStorage.getItem(KUNCI_BAHASA) === "en" ? "en" : "id"; } catch (e) {}
+
+  const STATIC_EN = {
+    bPustaka: "Library", bInfo: "Info", mPabrik: "Factory", mKebun: "Farm",
+    bBaru: "New", bBuka: "Open", bEkspor: "Export & Share",
+    bUndo: "Undo", bRedo: "Redo", bFit: "Fit",
+    vSabuk: "Belts", vPipa: "Pipes", vListrik: "Power Grid", vAlir: "Flow", vFoto: "Icons",
+    tProperti: "Properties", tNeraca: "Balance", tRantai: "Chain", tJalur: "Routes", tKebun: "Harvest",
+  };
+  const STATIC_ID = {
+    bPustaka: "Pustaka", bInfo: "Info", mPabrik: "Pabrik", mKebun: "Kebun",
+    bBaru: "Baru", bBuka: "Buka", bEkspor: "Unduh dan bagikan",
+    bUndo: "Urung", bRedo: "Ulang", bFit: "Pas layar",
+    vSabuk: "Sabuk", vPipa: "Pipa", vListrik: "Area listrik", vAlir: "Aliran", vFoto: "Foto",
+    tProperti: "Properti", tNeraca: "Neraca", tRantai: "Rantai", tJalur: "Jalur", tKebun: "Panen",
+  };
+  const ALAT_ORIG = ALAT.map(a => a.sisip ? null : { label: a.label, nama: a.nama });
+  const ALAT_EN = {
+    pilih: ["Select", "Select and move"], sabuk: ["Belt", "Belt"], pipa: ["Pipe", "Pipe"],
+    split: ["Split", "Splitter, 1 in many out"], merge: ["Merge", "Converger, many in 1 out"],
+    bridge: ["Bridge", "Bridge, two crossing routes"], gate: ["Filter", "Control Port, item filter"],
+    hapus: ["Erase", "Drag to erase"], putar: ["Rotate", "Rotate"],
+  };
+
+  const EXACT_EN = {
+    "Tersimpan": "Saved", "Menyimpan…": "Saving…", "Contoh, belum disimpan": "Example, unsaved",
+    "Belum disimpan": "Unsaved", "Tersimpan di browser": "Saved in browser",
+    "Pabrik baru": "New factory", "Kebun baru": "New farm", "Lahan kosong": "Empty plot",
+    "Kisi kosong": "Blank grid", "Contoh": "Examples", "Buka rancangan": "Open layout",
+    "Unduh dan bagikan": "Export & Share", "Kode bagi": "Share code",
+    "Salin kode": "Copy code", "Simpan kode (TXT)": "Save code (TXT)", "Salin tautan": "Copy link",
+    "Tutup": "Close", "Batal": "Cancel", "Hapus": "Delete", "Hapus semua": "Delete all",
+    "Buka": "Open", "Salin": "Copy", "Muat berkas JSON / TXT": "Load JSON / TXT file",
+    "Tempel kode": "Paste code", "Gambar PNG": "PNG Image", "Laporan HTML": "HTML Report",
+    "Tabel CSV": "CSV Table", "Berkas JSON": "JSON File",
+    "Ingatan": "Memory", "Pintasan": "Shortcuts", "Pengaturan": "Settings",
+    "Lupakan tampilan dan pengaturan": "Reset view & settings",
+    "Yakin? Rancangan tetap aman": "Sure? Layouts stay safe",
+    "Sudah dilupakan sampai halaman dibuka lagi": "Reset until next reload",
+    "Pilih dan pindah": "Select and move", "Sabuk": "Belt", "Pipa": "Pipe",
+    "Putar": "Rotate", "Pindah": "Move", "Resep": "Recipe", "Tanpa resep": "No recipe",
+    "Pilih resep": "Choose recipe", "Pilih barang": "Choose item",
+    "Hasil bersih": "Net output", "Pendapatan": "Revenue", "Pos depan": "Outposts",
+    "Bahan mentah": "Raw materials", "Tambang": "Mining", "Pompa": "Pumps",
+    "Kerja mesin": "Machine efficiency", "Daya": "Power", "Listrik": "Power",
+    "Panen": "Harvest", "Hasil per hari": "Daily harvest", "Semua": "All",
+    "Putus": "Broken", "Galat": "Errors", "Peringatan": "Warnings", "Catatan": "Notes",
+    "Bisa dibangun": "Ready to build", "Belum bisa dibangun": "Not buildable yet",
+    "Rancangan yang sekarang tetap tersimpan di daftar Buka.": "Your current layout stays saved in the Open list.",
+    "Kirim tautannya, temanmu tinggal klik. Kalau chat memotong pesan panjang, kirim berkas JSON atau kode TXT.": "Send the link so friends can open it directly. If chat truncates long URLs, share the JSON or TXT file.",
+    "Seret untuk memindah, R memutar sekaligus, Ctrl+C menyalin.": "Drag to move, R to rotate all, Ctrl+C to copy.",
+    "Klik atau seret di atas sabuk, pipa, dan mesin untuk menghapus.": "Click or drag over belts, pipes, and machines to erase.",
+    "Klik untuk menaruh. R putar, Esc batal.": "Click to place. R rotate, Esc cancel.",
+    "Klik untuk menaruh, boleh berulang. R putar, Esc selesai.": "Click to place repeatedly. R rotate, Esc done.",
+    "Klik untuk menempel. R putar, Esc batal.": "Click to paste. R rotate, Esc cancel.",
+    "tanpa galat": "no errors", "sketsa, belum bisa disimulasikan": "sketch, cannot simulate yet",
+    "Mesin": "Machines", "Logistik": "Logistics", "Sumber": "Sources", "Utilitas": "Utilities",
+    "Petak tanam": "Crop plots", "Tanaman": "Crops", "Lahan": "Plot", "Ukuran": "Size",
+    "Arah": "Direction", "Posisi": "Position", "Port masuk": "Input ports", "Port keluar": "Output ports",
+  };
+
+  const PHRASES_EN = [
+    [/Rancangan terakhir, posisi tampilan, tab, dan pengaturan diingat otomatis, tapi hanya di browser ini\. Membersihkan data browser ikut menghapusnya, jadi simpan cadangan lewat Unduh dan bagikan\./g,
+     "Your last layout, view position, tab, and settings auto-save in this browser only. Clearing browser data erases them, so back up via Export & Share."],
+    [/Klik port keluar atau petak untuk mulai (sabuk|pipa)\. Mulai dari \1 yang ada = cabang otomatis\./g,
+     (_, lp) => `Click an output port or tile to start a ${lp === "sabuk" ? "belt" : "pipe"}. Starting from an existing one auto-branches.`],
+    [/Klik titik berikutnya, klik port masuk untuk selesai\. Enter selesai, Esc batal\. Silang lurus jadi jembatan\./g,
+     "Click next waypoint, then click an input port to finish. Enter finishes, Esc cancels. Straight crossings become bridges."],
+    [/Klik petak atau (sabuk|pipa) untuk memasang (.+?) \(lapis \1\)\. E\/Q ganti lapis\./g,
+     (_, lp, nm) => `Click a tile or ${lp === "sabuk" ? "belt" : "pipe"} to place ${nm} (${lp === "sabuk" ? "belt" : "pipe"} layer). E/Q switches layer.`],
+    [/(\d+) objek dipilih/g, "$1 objects selected"],
+    [/(\d+) galat/g, "$1 errors"],
+    [/(\d+) petak · (\d+) mesin · (\d+) pipa/g, "$1 plots · $2 machines · $3 pipes"],
+    [/(\d+) mesin · (\d+) sabuk · (\d+) pipa/g, "$1 machines · $2 belts · $3 pipes"],
+    [/ · daya /g, " · power "],
+    [/Stock Bill\/mnt/g, "Stock Bill/min"],
+    [/\/mnt\b/g, "/min"],
+    [/\/hari\b/g, "/day"],
+    [/\bmasalah\b/g, "issues"],
+    [/\bputus\b/g, "broken"],
+    [/\bbelum tersambung\b/g, "unconnected"],
+    [/\btidak ada\b/gi, "none"],
+    [/\bTersalin\b/g, "Copied"],
+  ];
+
+  function trText(s) {
+    if (!s || LANG !== "en") return s;
+    const trimmed = s.trim();
+    if (!trimmed) return s;
+    if (EXACT_EN[trimmed]) return s.replace(trimmed, EXACT_EN[trimmed]);
+    let out = s;
+    for (const [re, rep] of PHRASES_EN) out = out.replace(re, rep);
+    return out;
+  }
+
+  function trTree(root) {
+    if (!root || LANG !== "en") return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const nv = trText(n.nodeValue);
+      if (nv !== n.nodeValue) n.nodeValue = nv;
+    }
+    root.querySelectorAll("[placeholder],[title]").forEach(el => {
+      if (el.placeholder) el.placeholder = trText(el.placeholder);
+      if (el.title) el.title = trText(el.title);
+    });
+  }
+
+  function terapkanBahasa(render) {
+    document.documentElement.lang = LANG;
+    const b = $("bBahasa");
+    if (b) { b.textContent = LANG.toUpperCase(); b.setAttribute("aria-pressed", String(LANG === "en")); }
+    const map = LANG === "en" ? STATIC_EN : STATIC_ID;
+    for (const [id, txt] of Object.entries(map)) { const el = $(id); if (el) el.textContent = txt; }
+    const tp = $("tPeriksa");
+    if (tp && tp.firstChild && tp.firstChild.nodeType === 3) tp.firstChild.nodeValue = LANG === "en" ? "Check" : "Periksa";
+    const cari = $("cari");
+    if (cari) cari.placeholder = LANG === "en" ? "Search machines, items, recipes…" : "Cari mesin, barang, resep…";
+    for (let i = 0; i < ALAT.length; i++) {
+      const a = ALAT[i];
+      if (!a || a.sisip) continue;
+      if (LANG === "en" && ALAT_EN[a.id]) { a.label = ALAT_EN[a.id][0]; a.nama = ALAT_EN[a.id][1]; }
+      else if (ALAT_ORIG[i]) { a.label = ALAT_ORIG[i].label; a.nama = ALAT_ORIG[i].nama; }
+    }
+    if (D && D.mesin) {
+      for (const m of Object.values(D.mesin)) {
+        if (m.en && m.id) m.n = LANG === "en" ? m.en : m.id;
+      }
+    }
+    if (render) {
+      tulisRel(); tulisPustaka(); tulisPanel(); tulisStatus(); petunjuk(); minta();
+    }
+  }
+
+  // Bungkus fungsi render agar otomatis ikut bahasa aktif
+  const _tulisPanel = tulisPanel;
+  tulisPanel = function() { _tulisPanel(); trTree($("isiInfo")); };
+  const _tulisPustaka = tulisPustaka;
+  tulisPustaka = function() { _tulisPustaka(); trTree($("daftarPustaka")); };
+  const _tulisStatus = tulisStatus;
+  tulisStatus = function() { _tulisStatus(); trTree($("status")); };
+  const _petunjuk = petunjuk;
+  petunjuk = function(t) { _petunjuk(t); if (LANG === "en" && !$("petunjuk").hidden) $("petunjuk").textContent = trText($("petunjuk").textContent); };
+  const _setSimpan = setSimpan;
+  setSimpan = function(t) { _setSimpan(LANG === "en" ? trText(t) : t); };
+  const _jendela = jendela;
+  jendela = function(isi) { _jendela(isi); trTree($("kartu")); };
+
+  const bLang = $("bBahasa");
+  if (bLang) {
+    bLang.onclick = () => {
+      LANG = LANG === "en" ? "id" : "en";
+      try { localStorage.setItem(KUNCI_BAHASA, LANG); } catch (e) {}
+      terapkanBahasa(true);
+    };
+  }
+  terapkanBahasa(false);
+  if (LANG === "en") setTimeout(() => terapkanBahasa(true), 400);
+})();
 </script>
 </body>
 </html>
