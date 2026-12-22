@@ -7,7 +7,7 @@ Fan-made **Arknights: Endfield** AIC factory planner & simulator in the browser.
 ---
 
 <details open>
-<summary><strong>🇬🇧 English</strong> (click to expand / collapse)</summary>
+<summary><strong>English</strong> (click to expand / collapse)</summary>
 
 <br>
 
@@ -46,7 +46,7 @@ Click **Kebun** in the top bar to plan crop plots in Agricultural Test Site, Eco
 2. Place Sprinklers facing the plots and connect pipes from pumps (blue boxes show coverage).
 3. Check the **Panen** tab for daily yields and required items.
 
-*(Growth times, yield per plot, Sprinkler range, and plot area are currently estimates — compare with in-game values.)*
+*(Growth times, yield per plot, Sprinkler range, and plot area are currently estimates. Compare with in-game values.)*
 
 ### Keyboard Shortcuts
 | Action | Key |
@@ -91,7 +91,7 @@ ArkCad is a fan-made tool and is not affiliated with Hypergryph or GRYPHLINE. Al
 </details>
 
 <details>
-<summary><strong>🇮🇩 Bahasa Indonesia</strong> (klik untuk buka / tutup)</summary>
+<summary><strong>Bahasa Indonesia</strong> (klik untuk buka / tutup)</summary>
 
 <br>
 
